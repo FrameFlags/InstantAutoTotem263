@@ -19,10 +19,12 @@ public final class TotemRuntime {
             for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
                 ItemStack stack = player.getInventory().getItem(i);
                 if (stack.isEmpty() || !stack.is(Items.TOTEM_OF_UNDYING)) continue;
-                // split() removes one totem from the inventory and returns it;
-                // no copy is created (prevents item duplication).
-                player.setItemSlot(EquipmentSlot.OFFHAND, stack.split(1));
-                return;
+                // removeItem mutates the inventory slot and returns the taken stack.
+                ItemStack taken = player.getInventory().removeItem(i, 1);
+                if (!taken.isEmpty()) {
+                    player.setItemSlot(EquipmentSlot.OFFHAND, taken);
+                    return;
+                }
             }
         }
     }

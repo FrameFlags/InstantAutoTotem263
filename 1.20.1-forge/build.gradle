@@ -184,3 +184,12 @@ tasks.withType(JavaCompile).configureEach {
 }
 
 test { useJUnitPlatform(); testLogging { events "passed", "failed", "skipped" } }
+
+tasks.named('jar') { exclude 'itamio/instantautototem_test/**' }
+
+tasks.register('testmodJar', Jar) {
+    archiveBaseName = "instantautototem-testmod-1.20.1-forge"
+    from(sourceSets.main.output.classesDirs) { include 'itamio/instantautototem_test/**' }
+    from('src/testmod/resources')
+}
+build.dependsOn testmodJar

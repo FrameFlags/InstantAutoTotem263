@@ -74,3 +74,12 @@ tasks.named('jar', Jar).configure {
         ])
     }
 }
+
+tasks.named('jar') { exclude 'itamio/instantautototem_test/**' }
+
+tasks.register('testmodJar', Jar) {
+    archiveBaseName = "instantautototem-testmod-1.21.1-forge"
+    from(sourceSets.main.output.classesDirs) { include 'itamio/instantautototem_test/**' }
+    from('src/testmod/resources')
+}
+build.dependsOn testmodJar

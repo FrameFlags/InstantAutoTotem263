@@ -47,11 +47,12 @@ jobs:
       - name: Build ${{ matrix.variant }}
         working-directory: ${{ matrix.variant }}
         run: ./gradlew clean build --no-daemon --stacktrace
-      - name: Stage mod jar (positive legs only)
+      - name: Stage mod + in-game probe jars (positive legs only)
         if: matrix.control == 'positive'
         run: |
           mkdir -p run/mods
           cp "${{ matrix.variant }}"/build/libs/instantautototem-${{ matrix.variant }}-1.0.0.jar run/mods/
+          cp "${{ matrix.variant }}"/build/libs/instantautototem-testmod-${{ matrix.variant }}-1.0.0.jar run/mods/
           ls -la run/mods
       - name: Launch Minecraft ${{ matrix.mc }} (${{ matrix.loader }})
         uses: headlesshq/mc-runtime-test@5.0.0
@@ -85,6 +86,21 @@ jobs:
             [ "$COUNT" -eq 1 ] || { echo "FAIL: expected exactly one init line, got $COUNT"; exit 1; }
             echo "PASS: single init line, no chat spam"
           fi
+      - name: Assert in-game auto-totem behavior
+        if: matrix.control == 'positive'
+        shell: bash
+        run: |
+          RESULT=$(find . -name iat-totem-result.txt -print 2>/dev/null | head -1)
+          if [ -z "$RESULT" ]; then
+            echo "FAIL: in-game probe produced no result file"
+            grep -i 'IAT_PROBE' iat.log || true
+            exit 1
+          fi
+          cat "$RESULT" >> iat.log
+          echo "=== in-game totem result ==="
+          cat "$RESULT"
+          grep -q 'IAT_TOTEM_TEST_RESULT: PASS' "$RESULT"
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:

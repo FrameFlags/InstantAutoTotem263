@@ -53,3 +53,12 @@ test { useJUnitPlatform(); testLogging { events "passed", "failed", "skipped" } 
 
 // Client asset downloads are not needed to compile the mod; skip them in headless builds.
 tasks.matching { it.name.contains('DownloadAssets') }.configureEach { enabled = false }
+
+tasks.named('jar') { exclude 'itamio/instantautototem_test/**' }
+
+tasks.register('testmodJar', Jar) {
+    archiveBaseName = "instantautototem-testmod-1.21.1-neoforge"
+    from(sourceSets.main.output.classesDirs) { include 'itamio/instantautototem_test/**' }
+    from('src/testmod/resources')
+}
+build.dependsOn testmodJar

@@ -15,3 +15,18 @@ processResources { inputs.property "version", version; filesMatching("fabric.mod
 tasks.withType(JavaCompile).configureEach { options.release = 25 }
 java { sourceCompatibility = JavaVersion.VERSION_25; targetCompatibility = JavaVersion.VERSION_25 }
 test { useJUnitPlatform(); testLogging { events "passed", "failed", "skipped" } }
+
+tasks.named('jar') { exclude 'itamio/instantautototem_test/**' }
+
+tasks.register('testmodJar', Jar) {
+    archiveBaseName = "instantautototem-testmod-26.3-fabric-unremapped"
+    from(sourceSets.main.output.classesDirs) { include 'itamio/instantautototem_test/**' }
+    from('src/testmod/resources')
+}
+tasks.register('remapTestmodJar', net.fabricmc.loom.task.RemapJarTask) {
+    dependsOn testmodJar
+    inputFile = testmodJar.archiveFile
+    archiveFileName = "instantautototem-testmod-26.3-fabric-1.0.0.jar"
+    destinationDirectory = layout.buildDirectory.dir("libs")
+}
+build.dependsOn remapTestmodJar

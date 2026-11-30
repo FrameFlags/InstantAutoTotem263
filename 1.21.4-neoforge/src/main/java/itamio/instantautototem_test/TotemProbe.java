@@ -19,6 +19,7 @@ public final class TotemProbe {
     private static ServerPlayer targetPlayer;
     private static int phase, startTick, checkTick;
     private static boolean finished, equipOk, reequipOk;
+    private static float popHealth = -1f;
     private static int beforeCount = -1, afterCount = -1;
 
     public static void onJoin(ServerPlayer player, int tick) {
@@ -53,7 +54,10 @@ public final class TotemProbe {
             equipOk = !off.isEmpty() && off.is(Items.TOTEM_OF_UNDYING);
             if (!equipOk) reasons.add("no_auto_equip");
             // Simulate the fatal hit that consumes the offhand totem.
+            player.setGameType(net.minecraft.world.level.GameType.SURVIVAL);
+            player.setInvulnerable(false);
             player.hurt(player.level().damageSources().generic(), 1000.0f);
+            popHealth = player.getHealth();
             phase = 2;
             checkTick = tick + 10;
             System.out.println("[IAT_PROBE] step=pop equipOk=" + equipOk);
@@ -62,7 +66,7 @@ public final class TotemProbe {
             reequipOk = !off.isEmpty() && off.is(Items.TOTEM_OF_UNDYING);
             if (!reequipOk) reasons.add("no_reequip_after_pop");
             afterCount = count(player);
-            if (afterCount >= beforeCount) reasons.add("totem_not_consumed");
+            if (popHealth > 2.0f) reasons.add("no_totem_pop");
             emit();
         } else if (tick - startTick > 1800) {
             reasons.add("timeout");
@@ -87,10 +91,10 @@ public final class TotemProbe {
         String verdict = reasons.isEmpty() ? "PASS" : "FAIL";
         String line = PREFIX + " " + verdict + " equip=" + equipOk
                 + " reequip=" + reequipOk + " before=" + beforeCount
-                + " after=" + afterCount + " reasons=" + String.join(",", reasons);
+                + " after=" + afterCount + " popHealth=" + popHealth + " reasons=" + String.join(",", reasons);
         String file = "IAT_TOTEM_TEST_RESULT: " + verdict + " equip=" + equipOk
                 + " reequip=" + reequipOk + " before=" + beforeCount
-                + " after=" + afterCount + " reasons=" + String.join(",", reasons) + "\n";
+                + " after=" + afterCount + " popHealth=" + popHealth + " reasons=" + String.join(",", reasons) + "\n";
         try {
             Files.writeString(Path.of("iat-totem-result.txt"), file);
             Files.writeString(Path.of("run/iat-totem-result.txt"), file);

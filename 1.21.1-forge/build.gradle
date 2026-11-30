@@ -83,3 +83,26 @@ tasks.register('testmodJar', Jar) {
     from('src/testmod/resources')
 }
 build.dependsOn testmodJar
+
+
+// The probe is compiled against official (Mojang) names; reobfuscate it like the product jar.
+tasks.register('reobfTestmodJar', net.minecraftforge.gradle.userdev.tasks.RenameJarInPlace) {
+    dependsOn testmodJar
+}
+afterEvaluate {
+    def base = tasks.named('reobfJar').get()
+    tasks.named('reobfTestmodJar').configure {
+        input.set(testmodJar.archiveFile)
+        mappings.set(base.mappings)
+        extraMappings.from(base.extraMappings)
+        libraries.from(base.libraries)
+        argsFile.set(base.argsFile)
+        tool.set(base.tool)
+        args.set(base.args)
+        jvmArgs.set(base.jvmArgs)
+        javaLauncher.set(base.javaLauncher)
+        debug.set(base.debug)
+        useArgsFile = base.useArgsFile
+    }
+}
+build.dependsOn reobfTestmodJar

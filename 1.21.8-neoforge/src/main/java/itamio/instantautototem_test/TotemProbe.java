@@ -72,8 +72,8 @@ public final class TotemProbe {
 
     private static int count(ServerPlayer player) {
         int n = 0;
-        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
-            ItemStack s = player.getInventory().getItem(i);
+        // items = main inventory only; getContainerSize() can include the offhand slot.
+        for (ItemStack s : player.getInventory().items) {
             if (!s.isEmpty() && s.is(Items.TOTEM_OF_UNDYING)) n += s.getCount();
         }
         ItemStack off = player.getItemBySlot(EquipmentSlot.OFFHAND);

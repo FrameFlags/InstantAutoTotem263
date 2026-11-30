@@ -34,7 +34,6 @@ public final class TotemProbe {
         player.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.AIR));
         player.getInventory().setItem(0, new ItemStack(Items.TOTEM_OF_UNDYING, 3));
         beforeCount = count(player);
-        player.setHealth(5.0f);
         checkTick = tick + 30;
         phase = 1;
         System.out.println("[IAT_PROBE] step=begin totems=" + beforeCount);
@@ -53,11 +52,10 @@ public final class TotemProbe {
             equipOk = !off.isEmpty() && off.is(Items.TOTEM_OF_UNDYING);
             if (!equipOk) reasons.add("no_auto_equip");
             // Simulate the fatal hit that consumes the offhand totem.
-            // Simulate the totem being consumed by a fatal fall: clear the offhand
-            // and keep health low so the mod must equip the next totem.
+            // Simulate consumption: clear the offhand; the mod must immediately
+            // equip the next totem even at full health.
             player.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.AIR));
-            player.setHealth(5.0f);
-            phase = 2;
+                phase = 2;
             checkTick = tick + 10;
             System.out.println("[IAT_PROBE] step=pop equipOk=" + equipOk);
         } else if (phase == 2 && tick >= checkTick) {

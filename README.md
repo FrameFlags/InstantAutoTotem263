@@ -1,6 +1,6 @@
 # Instant Auto Totem — modern port matrix
 
-Instantly moves a Totem of Undying into your offhand when you are low on health.
+Always keeps a Totem of Undying in your offhand. The instant the offhand totem is consumed, another is moved from inventory into the offhand — no health threshold, no condition.
 Unofficial modern port by Itamio. **Silent by design:** the mod never sends chat
 messages; it writes one initialization line to the log and a single CI marker file.
 
@@ -44,10 +44,10 @@ mod **and** the CI-only probe mod installed. On every positive leg:
 
 1. The probe takes the joined test player, clears the offhand, and places
    **3 Totems of Undying** in the main inventory.
-2. It drops health to 5 and waits, then asserts a totem was **auto-equipped**
-   into the offhand (`equip=true`).
+2. It waits at normal health, then asserts a totem was **auto-equipped** into
+   the offhand (`equip=true`) — behavior is unconditional, not health-gated.
 3. It simulates the pop by **consuming the offhand totem** (direct lethal damage
-   is unreliable in the headless client) and keeps health low.
+   is unreliable in the headless client), without changing health.
 4. It waits, then asserts the **next totem was auto-equipped** (`reequip=true`)
    and that the total count fell from 3 to 2, proving no item duplication.
 5. It asserts there is **no chat spam**: exactly one init line in the log.
@@ -95,7 +95,8 @@ its own wrapper, gradle.properties, source, resources, and JUnit test.
 
 ## Logic
 
-`AutoTotemLogic` holds the pure selection rules (safe-health threshold, first
-totem slot, offhand precedence). It has no Minecraft dependencies and is
+`AutoTotemLogic` holds the pure selection rules (first totem slot, offhand
+precedence). `TotemRuntime` applies them on server tick whenever the offhand is
+empty, regardless of health. It has no Minecraft dependencies and is
 unit-tested on every variant. Loader entrypoints only register the mod and
 log a single silent marker.

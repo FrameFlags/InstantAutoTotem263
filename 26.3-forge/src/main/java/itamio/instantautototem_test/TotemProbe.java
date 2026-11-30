@@ -62,6 +62,7 @@ public final class TotemProbe {
             reequipOk = !off.isEmpty() && off.is(Items.TOTEM_OF_UNDYING);
             if (!reequipOk) reasons.add("no_reequip_after_pop");
             afterCount = count(player);
+            if (afterCount >= beforeCount) reasons.add("totem_not_consumed");
             emit();
         } else if (tick - startTick > 1800) {
             reasons.add("timeout");

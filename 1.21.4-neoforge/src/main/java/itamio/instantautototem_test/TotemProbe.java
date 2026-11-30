@@ -10,27 +10,26 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
 /** Silent in-game probe: gives totems, triggers a pop, verifies re-equip. */
 public final class TotemProbe {
     private TotemProbe() {}
     private static final String PREFIX = "IAT_TOTEM_TEST_RESULT:";
     private static final List<String> reasons = new ArrayList<>();
-    private static UUID target;
+    private static ServerPlayer targetPlayer;
     private static int phase, startTick, checkTick;
     private static boolean finished, equipOk, reequipOk;
     private static int beforeCount = -1, afterCount = -1;
 
     public static void onJoin(ServerPlayer player, int tick) {
-        if (target == null && player != null) {
-            target = player.getUUID();
+        if (targetPlayer == null && player != null) {
+            targetPlayer = player;
             start(player, tick);
         }
     }
 
     private static void start(ServerPlayer player, int tick) {
-        target = player.getUUID();
+        targetPlayer = player;
         startTick = tick;
         player.setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
         player.getInventory().setItem(0, new ItemStack(Items.TOTEM_OF_UNDYING, 3));
@@ -42,8 +41,8 @@ public final class TotemProbe {
     }
 
     public static void onTick(MinecraftServer server, int tick) {
-        if (finished || target == null || server == null) return;
-        ServerPlayer player = server.getPlayerList().getPlayer(target);
+        if (finished || targetPlayer == null || server == null) return;
+        ServerPlayer player = server.getPlayerList().getPlayers().stream().filter(p -> p == targetPlayer).findFirst().orElse(null);
         if (player == null || player.isDeadOrDying()) {
             if (phase >= 1) { reasons.add("player_dead_or_missing"); emit(); }
             else if (tick - startTick > 1200) { reasons.add("no_player"); emit(); }

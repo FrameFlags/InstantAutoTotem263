@@ -10,7 +10,8 @@ public class InstantAutoTotemNeoForgeMod {
         System.out.println("[Instant Auto Totem] loaded on 1.21.11-neoforge (silent: no chat messages)");
         System.out.println(marker);
         try {
-            java.nio.file.Files.writeString(java.nio.file.Path.of("iat-result.txt"), marker + "\n");
+            java.nio.file.Files.writeString(java.nio.file.Path.of("iat-result.txt"),
+                    "[Instant Auto Totem] loaded on 1.21.11-neoforge (silent: no chat messages)\n" + marker + "\n");
         } catch (Exception ignored) {}
     }
 }

@@ -55,7 +55,7 @@ public final class TotemProbe {
             // Simulate the fatal hit that consumes the offhand totem.
             player.hurt(player.level().damageSources().generic(), 1000.0f);
             phase = 2;
-            checkTick = tick + 40;
+            checkTick = tick + 10;
             System.out.println("[IAT_PROBE] step=pop equipOk=" + equipOk);
         } else if (phase == 2 && tick >= checkTick) {
             ItemStack off = player.getItemBySlot(EquipmentSlot.OFFHAND);

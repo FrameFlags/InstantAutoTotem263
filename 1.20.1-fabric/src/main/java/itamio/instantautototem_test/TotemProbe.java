@@ -33,7 +33,7 @@ public final class TotemProbe {
         target = player.getUUID();
         startTick = tick;
         player.setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
-        player.getInventory().addItem(new ItemStack(Items.TOTEM_OF_UNDYING, 3));
+        player.getInventory().setItem(0, new ItemStack(Items.TOTEM_OF_UNDYING, 3));
         beforeCount = count(player);
         player.setHealth(5.0f);
         checkTick = tick + 30;

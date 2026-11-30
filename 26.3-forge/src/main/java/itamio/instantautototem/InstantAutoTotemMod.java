@@ -21,7 +21,7 @@ public class InstantAutoTotemMod {
 
     public static final class Handler {
         @SubscribeEvent
-        public void onTick(TickEvent.ServerTickEvent event) {
+        public void onTick(TickEvent.ServerTickEvent.Post event) {
             TotemRuntime.tick(event.server());
         }
     }

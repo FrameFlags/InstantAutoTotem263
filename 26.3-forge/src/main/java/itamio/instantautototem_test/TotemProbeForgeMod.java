@@ -15,5 +15,5 @@ public final class TotemProbeForgeMod {
         TotemProbe.onJoin((net.minecraft.server.level.ServerPlayer) e.getEntity(), ticks);
     }
     @SubscribeEvent
-    public void onTick(TickEvent.ServerTickEvent e) { ticks++; TotemProbe.onTick(e.server(), ticks); }
+    public void onTick(TickEvent.ServerTickEvent.Post e) { ticks++; TotemProbe.onTick(e.server(), ticks); }
 }

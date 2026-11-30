@@ -54,7 +54,6 @@ public final class TotemProbe {
             equipOk = !off.isEmpty() && off.is(Items.TOTEM_OF_UNDYING);
             if (!equipOk) reasons.add("no_auto_equip");
             // Simulate the fatal hit that consumes the offhand totem.
-            player.setGameType(net.minecraft.world.level.GameType.SURVIVAL);
             player.setInvulnerable(false);
             player.hurt(player.level().damageSources().generic(), 1000.0f);
             popHealth = player.getHealth();

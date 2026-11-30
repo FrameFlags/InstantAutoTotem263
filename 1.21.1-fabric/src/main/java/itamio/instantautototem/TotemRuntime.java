@@ -21,7 +21,7 @@ public final class TotemRuntime {
                 if (stack.isEmpty() || !stack.is(Items.TOTEM_OF_UNDYING)) continue;
                 player.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.TOTEM_OF_UNDYING));
                 stack.shrink(1);
-                player.getInventory().setItem(i, stack.isEmpty() ? ItemStack.EMPTY : stack);
+                player.getInventory().setItem(i, stack.isEmpty() ? new ItemStack(Items.AIR) : stack);
                 return;
             }
         }

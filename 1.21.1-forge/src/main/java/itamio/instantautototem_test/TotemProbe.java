@@ -31,7 +31,7 @@ public final class TotemProbe {
     private static void start(ServerPlayer player, int tick) {
         targetPlayer = player;
         startTick = tick;
-        player.setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
+        player.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.AIR));
         player.getInventory().setItem(0, new ItemStack(Items.TOTEM_OF_UNDYING, 3));
         beforeCount = count(player);
         player.setHealth(5.0f);

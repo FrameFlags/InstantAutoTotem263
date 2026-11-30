@@ -1,0 +1,6 @@
+build/
+.gradle/
+run/
+runs/
+*.log
+.DS_Store

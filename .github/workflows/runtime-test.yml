@@ -1,0 +1,97 @@
+name: Instant Auto Totem — launcher and behavior test
+
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  runtime-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { variant: 1.20.1-fabric,    mc: '1.20.1',  loader: fabric,   mrt: fabric,   java: '21', gradle: '9.5.1',  api: 0.92.2,   mode: vanilla,   control: positive }
+          - { variant: 1.20.1-forge,     mc: '1.20.1',  loader: forge,    mrt: forge,    java: '17', gradle: '8.14.5', api: none,      mode: ported,    control: positive }
+          - { variant: 1.21.1-fabric,    mc: '1.21.1',  loader: fabric,   mrt: fabric,   java: '21', gradle: '9.5.0',  api: 0.107.0,  mode: vanilla,   control: positive }
+          - { variant: 1.21.1-forge,     mc: '1.21.1',  loader: forge,    mrt: forge,    java: '21', gradle: '8.14.5', api: none,      mode: vanilla,   control: positive }
+          - { variant: 1.21.1-neoforge,  mc: '1.21.1',  loader: neoforge, mrt: neoforge, java: '21', gradle: '9.2.1',  api: none,      mode: vanilla,   control: positive }
+          - { variant: 1.21.4-fabric,    mc: '1.21.4',  loader: fabric,   mrt: fabric,   java: '21', gradle: '9.5.0',  api: 0.119.4,  mode: vanilla,   control: positive }
+          - { variant: 1.21.4-neoforge,  mc: '1.21.4',  loader: neoforge, mrt: neoforge, java: '21', gradle: '9.2.1',  api: none,      mode: vanilla,   control: positive }
+          - { variant: 1.21.8-fabric,    mc: '1.21.8',  loader: fabric,   mrt: fabric,   java: '21', gradle: '9.5.0',  api: 0.134.0,  mode: vanilla,   control: positive }
+          - { variant: 1.21.8-neoforge,  mc: '1.21.8',  loader: neoforge, mrt: neoforge, java: '21', gradle: '9.2.1',  api: none,      mode: vanilla,   control: positive }
+          - { variant: 1.21.11-fabric,   mc: '1.21.11', loader: fabric,   mrt: fabric,   java: '21', gradle: '9.5.0',  api: 0.141.4,  mode: vanilla,   control: positive }
+          - { variant: 1.21.11-neoforge, mc: '1.21.11', loader: neoforge, mrt: neoforge, java: '21', gradle: '9.2.1',  api: none,      mode: vanilla,   control: positive }
+          - { variant: 26.3-fabric,      mc: '26.3',    loader: fabric,   mrt: fabric,   java: '25', gradle: '9.8.2',  api: 0.165.0,  mode: vanilla,   control: positive }
+          - { variant: 26.3-forge,       mc: '26.3',    loader: forge,    mrt: forge,    java: '25', gradle: '9.7.1',  api: none,      mode: vanilla,   control: positive }
+          - { variant: 26.3-neoforge,    mc: '26.3',    loader: neoforge, mrt: neoforge, java: '25', gradle: '9.2.1',  api: none,      mode: vanilla,   control: positive }
+          # Negative controls: vanilla launch without the mod must NOT emit the marker.
+          - { variant: 1.20.1-forge,     mc: '1.20.1',  loader: forge,    mrt: forge,    java: '17', gradle: '8.14.5', api: none,      mode: none,      control: negative }
+          - { variant: 1.21.4-neoforge,  mc: '1.21.4',  loader: neoforge, mrt: neoforge, java: '21', gradle: '9.2.1',  api: none,      mode: none,      control: negative }
+          - { variant: 26.3-fabric,      mc: '26.3',    loader: fabric,   mrt: fabric,   java: '25', gradle: '9.8.2',  api: 0.165.0,  mode: none,      control: negative }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-disabled: true
+          gradle-version: ${{ matrix.gradle }}
+      - name: Clear NeoForm cache
+        if: contains(matrix.variant, 'neoforge')
+        run: rm -rf "${{ matrix.variant }}/build/tmp/.cache"
+      - name: Build ${{ matrix.variant }}
+        working-directory: ${{ matrix.variant }}
+        run: ./gradlew clean build --no-daemon --stacktrace
+      - name: Stage mod jar (positive legs only)
+        if: matrix.control == 'positive'
+        run: |
+          mkdir -p run/mods
+          cp "${{ matrix.variant }}"/build/libs/instantautototem-${{ matrix.variant }}-1.0.0.jar run/mods/
+          ls -la run/mods
+      - name: Launch Minecraft ${{ matrix.mc }} (${{ matrix.loader }})
+        uses: headlesshq/mc-runtime-test@5.0.0
+        with:
+          mc: ${{ matrix.mc }}
+          modloader: ${{ matrix.loader }}
+          mc-runtime-test: ${{ matrix.mrt }}
+          xvfb: "true"
+          java: ${{ matrix.java }}
+          fabric-api: ${{ matrix.api }}
+          headlessmc-command: '--jvm "-DMcRuntimeGameTest=false"'
+      - name: Assert behavior marker
+        shell: bash
+        run: |
+          LOG=$(find . -name latest.log -print 2>/dev/null | head -1)
+          if [ -n "$LOG" ]; then cat "$LOG" >> iat.log; fi
+          RESULT=$(find . -name iat-result.txt -print 2>/dev/null | head -1)
+          if [ -n "$RESULT" ]; then cat "$RESULT" >> iat.log; fi
+          echo "=== behavior marker ==="
+          grep 'INSTANTAUTOTOTEM_TEST_RESULT:' iat.log || true
+          if [ "${{ matrix.control }}" = "negative" ]; then
+            if grep -q 'INSTANTAUTOTOTEM_TEST_RESULT:' iat.log; then
+              echo "FAIL: marker present in negative control"
+              exit 1
+            fi
+            echo "PASS: no marker without the mod"
+          else
+            grep -q "INSTANTAUTOTOTEM_TEST_RESULT: PASS product=true variant=${{ matrix.variant }}" iat.log
+            # Silent mod: exactly one init line and no repeated messages in chat/log.
+            COUNT=$(grep -c '^\[Instant Auto Totem\] loaded' iat.log || true)
+            [ "$COUNT" -eq 1 ] || { echo "FAIL: expected exactly one init line, got $COUNT"; exit 1; }
+            echo "PASS: single init line, no chat spam"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iat-runtime-${{ matrix.variant }}-${{ matrix.control }}
+          path: |
+            iat.log
+            run/logs/
+            .minecraft/logs/
+            **/latest.log
+          if-no-files-found: warn
